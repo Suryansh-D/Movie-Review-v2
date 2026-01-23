@@ -14,7 +14,6 @@ const connectDB = async () => {
     }
 };
 
-// 10 movies already on the platform (existing catalog)
 const sampleMovies = [
     {
         title: "The Shawshank Redemption",
@@ -40,7 +39,7 @@ const sampleMovies = [
         genre: "Action",
         director: "Christopher Nolan",
         cast: ["Christian Bale", "Heath Ledger", "Aaron Eckhart"],
-        synopsis: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological and physical tests of his ability to fight injustice.",
+        synopsis: "When the menace known as the Joker wreaks havoc and chaos on the people of Gotham, Batman must accept one of the greatest psychological tests.",
         posterUrl: "https://m.media-amazon.com/images/M/MV5BMTMxNTMwODM0NF5BMl5BanBnXkFtZTcwODAyMTk2Mw@@._V1_.jpg"
     },
     {
@@ -58,7 +57,7 @@ const sampleMovies = [
         genre: "Drama",
         director: "Robert Zemeckis",
         cast: ["Tom Hanks", "Robin Wright", "Gary Sinise"],
-        synopsis: "The presidencies of Kennedy and Johnson, the Vietnam War, and other historical events unfold from the perspective of an Alabama man with an IQ of 75, whose only desire is to be reunited with his childhood sweetheart.",
+        synopsis: "The presidencies of Kennedy and Johnson, the Vietnam War, and other events unfold from the perspective of an Alabama man with an IQ of 75.",
         posterUrl: "https://m.media-amazon.com/images/M/MV5BNWIwODRlZTUtY2U3ZS00Yzg1LWJhNzYtMmZiYmEyNmU1NjMzXkEyXkFqcGdeQXVyMTQxNzMzNDI@._V1_.jpg"
     },
     {
@@ -67,7 +66,7 @@ const sampleMovies = [
         genre: "Sci-Fi",
         director: "Christopher Nolan",
         cast: ["Leonardo DiCaprio", "Joseph Gordon-Levitt", "Elliot Page"],
-        synopsis: "A thief who steals corporate secrets through the use of dream-sharing technology is given the inverse task of planting an idea into the mind of a C.E.O.",
+        synopsis: "A thief who steals corporate secrets through dream-sharing technology is given the inverse task of planting an idea.",
         posterUrl: "https://m.media-amazon.com/images/M/MV5BMjAxMzY3NjcxNF5BMl5BanBnXkFtZTcwNTI5OTM0Mw@@._V1_.jpg"
     },
     {
@@ -103,7 +102,7 @@ const sampleMovies = [
         genre: "Fantasy",
         director: "Peter Jackson",
         cast: ["Elijah Wood", "Viggo Mortensen", "Ian McKellen"],
-        synopsis: "Gandalf and Aragorn lead the World of Men against Sauron's army to draw his gaze from Frodo and Sam as they approach Mount Doom with the One Ring.",
+        synopsis: "Gandalf and Aragorn lead the World of Men against Sauron's army to draw his gaze from Frodo and Sam as they approach Mount Doom.",
         posterUrl: "https://m.media-amazon.com/images/M/MV5BNzA5ZDNlZWMtM2NhNS00NDJjLTk4NDItYTRmY2EwMWZlMTY3XkEyXkFqcGdeQXVyNzkwMjQ5NzM@._V1_.jpg"
     }
 ];
@@ -115,9 +114,7 @@ const seedDatabase = async () => {
         console.log('🗑️  Clearing existing data...');
         await Movie.deleteMany({});
         await Review.deleteMany({});
-        // Don't delete users - keep existing ones
 
-        // Create or get admin user
         let admin = await User.findOne({ email: 'admin@moviereview.com' });
         if (!admin) {
             console.log('👤 Creating admin user...');
@@ -136,7 +133,6 @@ const seedDatabase = async () => {
             console.log('✅ Admin user already exists');
         }
 
-        // Create sample user
         let user = await User.findOne({ email: 'user@moviereview.com' });
         if (!user) {
             console.log('👤 Creating sample user...');
@@ -155,10 +151,7 @@ const seedDatabase = async () => {
             console.log('✅ Sample user already exists');
         }
 
-        console.log('\n🎬 Adding platform movies (existing catalog)...');
-        console.log('   These movies are already on the platform.');
-        console.log('   Admin can add more movies later.\n');
-
+        console.log('\n🎬 Adding platform movies...');
         for (const movieData of sampleMovies) {
             const movie = new Movie({
                 ...movieData,
@@ -171,12 +164,11 @@ const seedDatabase = async () => {
         console.log('\n⭐ Adding sample reviews...');
         const movies = await Movie.find();
 
-        // Add random reviews to make ratings interesting
         for (const movie of movies) {
-            const numReviews = Math.floor(Math.random() * 5) + 3; // 3-7 reviews per movie
+            const numReviews = Math.floor(Math.random() * 5) + 3;
 
             for (let i = 0; i < numReviews; i++) {
-                const rating = Math.floor(Math.random() * 3) + 8; // Random rating 8-10
+                const rating = Math.floor(Math.random() * 3) + 8;
                 const comments = [
                     "Absolutely masterpiece! One of the best films I've ever seen.",
                     "Amazing cinematography and storytelling. Highly recommended!",
@@ -198,7 +190,6 @@ const seedDatabase = async () => {
                 await review.save();
             }
 
-            // Update movie ratings
             const reviews = await Review.find({ movie: movie._id });
             const totalRating = reviews.reduce((sum, review) => sum + review.rating, 0);
             const averageRating = totalRating / reviews.length;
@@ -210,32 +201,10 @@ const seedDatabase = async () => {
             console.log(`   ⭐ ${movie.title}: ${movie.averageRating}/10 (${reviews.length} reviews)`);
         }
 
-        console.log('\n' + '='.repeat(60));
-        console.log('🎉 DATABASE SEEDED SUCCESSFULLY!');
-        console.log('='.repeat(60));
-
-        console.log('\n📊 SUMMARY:');
-        console.log(`   ✅ ${sampleMovies.length} movies added to platform`);
-        console.log(`   ✅ All movies have ratings and reviews`);
-        console.log(`   ✅ Admin account ready`);
-        console.log(`   ✅ Sample user account ready`);
-
+        console.log('\n🎉 DATABASE SEEDED SUCCESSFULLY!');
         console.log('\n🔐 LOGIN CREDENTIALS:');
-        console.log('\n   👑 ADMIN (can add movies):');
-        console.log('      Email: admin@moviereview.com');
-        console.log('      Password: admin123');
-
-        console.log('\n   👤 USER (can only rate/review):');
-        console.log('      Email: user@moviereview.com');
-        console.log('      Password: user123');
-
-        console.log('\n📝 NOTES:');
-        console.log('   - These 10 movies are the existing platform catalog');
-        console.log('   - Admin can add more movies using the + button');
-        console.log('   - Users cannot add movies (+ button hidden for users)');
-        console.log('   - Everyone can rate and review movies');
-
-        console.log('\n' + '='.repeat(60));
+        console.log('   ADMIN: admin@moviereview.com / admin123');
+        console.log('   USER: user@moviereview.com / user123');
 
         process.exit(0);
     } catch (error) {

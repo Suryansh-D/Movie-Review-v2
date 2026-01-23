@@ -16,10 +16,27 @@ router.get('/', async (req, res) => {
   }
 });
 
-// Get top rated movies
+// Get top rated movies (all time)
 router.get('/top-rated', async (req, res) => {
   try {
     const movies = await Movie.find({ totalReviews: { $gt: 0 } })
+      .populate('addedBy', 'username')
+      .sort({ averageRating: -1 })
+      .limit(10);
+    res.json(movies);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Get top rated movies of this year
+router.get('/top-rated-this-year', async (req, res) => {
+  try {
+    const currentYear = new Date().getFullYear();
+    const movies = await Movie.find({
+      year: currentYear,
+      totalReviews: { $gt: 0 }
+    })
       .populate('addedBy', 'username')
       .sort({ averageRating: -1 })
       .limit(10);
@@ -34,7 +51,7 @@ router.get('/:id', async (req, res) => {
   try {
     const movie = await Movie.findById(req.params.id)
       .populate('addedBy', 'username');
-    
+
     if (!movie) {
       return res.status(404).json({ message: 'Movie not found' });
     }
@@ -45,9 +62,14 @@ router.get('/:id', async (req, res) => {
   }
 });
 
-// Create movie (protected)
+// Create movie (ADMIN ONLY)
 router.post('/', authMiddleware, async (req, res) => {
   try {
+    // Check if user is admin
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin only.' });
+    }
+
     const { title, year, genre, director, cast, synopsis, posterUrl } = req.body;
 
     const movie = new Movie({
@@ -73,18 +95,18 @@ router.post('/', authMiddleware, async (req, res) => {
   }
 });
 
-// Update movie (protected)
+// Update movie (ADMIN ONLY)
 router.put('/:id', authMiddleware, async (req, res) => {
   try {
+    // Check if user is admin
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin only.' });
+    }
+
     const movie = await Movie.findById(req.params.id);
 
     if (!movie) {
       return res.status(404).json({ message: 'Movie not found' });
-    }
-
-    // Check if user is the one who added the movie
-    if (movie.addedBy.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: 'Not authorized to update this movie' });
     }
 
     const { title, year, genre, director, cast, synopsis, posterUrl } = req.body;
@@ -109,18 +131,18 @@ router.put('/:id', authMiddleware, async (req, res) => {
   }
 });
 
-// Delete movie (protected)
+// Delete movie (ADMIN ONLY)
 router.delete('/:id', authMiddleware, async (req, res) => {
   try {
+    // Check if user is admin
+    if (req.user.role !== 'admin') {
+      return res.status(403).json({ message: 'Access denied. Admin only.' });
+    }
+
     const movie = await Movie.findById(req.params.id);
 
     if (!movie) {
       return res.status(404).json({ message: 'Movie not found' });
-    }
-
-    // Check if user is the one who added the movie
-    if (movie.addedBy.toString() !== req.user._id.toString()) {
-      return res.status(403).json({ message: 'Not authorized to delete this movie' });
     }
 
     // Delete all reviews for this movie

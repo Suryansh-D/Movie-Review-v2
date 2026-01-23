@@ -7,7 +7,7 @@ const authMiddleware = require('../middleware/auth');
 // Register
 router.post('/register', async (req, res) => {
   try {
-    const { username, email, password } = req.body;
+    const { username, email, password, role } = req.body;
 
     // Check if user exists
     const existingUser = await User.findOne({ $or: [{ email }, { username }] });
@@ -15,8 +15,13 @@ router.post('/register', async (req, res) => {
       return res.status(400).json({ message: 'User already exists' });
     }
 
-    // Create user
-    const user = new User({ username, email, password });
+    // Create user with role (default: 'user')
+    const user = new User({
+      username,
+      email,
+      password,
+      role: role || 'user'
+    });
     await user.save();
 
     // Create token
@@ -30,7 +35,8 @@ router.post('/register', async (req, res) => {
       user: {
         id: user._id,
         username: user.username,
-        email: user.email
+        email: user.email,
+        role: user.role
       }
     });
   } catch (error) {
@@ -60,13 +66,16 @@ router.post('/login', async (req, res) => {
       expiresIn: '7d'
     });
 
+    console.log('✅ Login successful - User:', user.email, 'Role:', user.role);
+
     res.json({
       message: 'Login successful',
       token,
       user: {
         id: user._id,
         username: user.username,
-        email: user.email
+        email: user.email,
+        role: user.role
       }
     });
   } catch (error) {
@@ -77,11 +86,14 @@ router.post('/login', async (req, res) => {
 // Get current user
 router.get('/me', authMiddleware, async (req, res) => {
   try {
+    console.log('✅ GET /me - User:', req.user.email, 'Role:', req.user.role);
+
     res.json({
       user: {
         id: req.user._id,
         username: req.user.username,
-        email: req.user.email
+        email: req.user.email,
+        role: req.user.role
       }
     });
   } catch (error) {

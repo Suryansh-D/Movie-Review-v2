@@ -29,7 +29,7 @@ export default function BrowseScreen({ navigation }) {
       const response = await authAPI.getMe();
       const user = response.data.user;
 
-      console.log('User role:', user.role); // Debug log
+      console.log('User role:', user.role);
 
       setUserRole(user.role);
       setIsAdmin(user.role === 'admin');
