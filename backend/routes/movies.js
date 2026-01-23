@@ -1,0 +1,137 @@
+const express = require('express');
+const router = express.Router();
+const Movie = require('../models/Movie');
+const Review = require('../models/Review');
+const authMiddleware = require('../middleware/auth');
+
+// Get all movies
+router.get('/', async (req, res) => {
+  try {
+    const movies = await Movie.find()
+      .populate('addedBy', 'username')
+      .sort({ createdAt: -1 });
+    res.json(movies);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Get top rated movies
+router.get('/top-rated', async (req, res) => {
+  try {
+    const movies = await Movie.find({ totalReviews: { $gt: 0 } })
+      .populate('addedBy', 'username')
+      .sort({ averageRating: -1 })
+      .limit(10);
+    res.json(movies);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Get single movie
+router.get('/:id', async (req, res) => {
+  try {
+    const movie = await Movie.findById(req.params.id)
+      .populate('addedBy', 'username');
+    
+    if (!movie) {
+      return res.status(404).json({ message: 'Movie not found' });
+    }
+
+    res.json(movie);
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Create movie (protected)
+router.post('/', authMiddleware, async (req, res) => {
+  try {
+    const { title, year, genre, director, cast, synopsis, posterUrl } = req.body;
+
+    const movie = new Movie({
+      title,
+      year,
+      genre,
+      director,
+      cast: cast || [],
+      synopsis,
+      posterUrl: posterUrl || '',
+      addedBy: req.user._id
+    });
+
+    await movie.save();
+    await movie.populate('addedBy', 'username');
+
+    res.status(201).json({
+      message: 'Movie added successfully',
+      movie
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Update movie (protected)
+router.put('/:id', authMiddleware, async (req, res) => {
+  try {
+    const movie = await Movie.findById(req.params.id);
+
+    if (!movie) {
+      return res.status(404).json({ message: 'Movie not found' });
+    }
+
+    // Check if user is the one who added the movie
+    if (movie.addedBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to update this movie' });
+    }
+
+    const { title, year, genre, director, cast, synopsis, posterUrl } = req.body;
+
+    movie.title = title || movie.title;
+    movie.year = year || movie.year;
+    movie.genre = genre || movie.genre;
+    movie.director = director || movie.director;
+    movie.cast = cast || movie.cast;
+    movie.synopsis = synopsis || movie.synopsis;
+    movie.posterUrl = posterUrl !== undefined ? posterUrl : movie.posterUrl;
+
+    await movie.save();
+    await movie.populate('addedBy', 'username');
+
+    res.json({
+      message: 'Movie updated successfully',
+      movie
+    });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+// Delete movie (protected)
+router.delete('/:id', authMiddleware, async (req, res) => {
+  try {
+    const movie = await Movie.findById(req.params.id);
+
+    if (!movie) {
+      return res.status(404).json({ message: 'Movie not found' });
+    }
+
+    // Check if user is the one who added the movie
+    if (movie.addedBy.toString() !== req.user._id.toString()) {
+      return res.status(403).json({ message: 'Not authorized to delete this movie' });
+    }
+
+    // Delete all reviews for this movie
+    await Review.deleteMany({ movie: req.params.id });
+
+    await Movie.findByIdAndDelete(req.params.id);
+
+    res.json({ message: 'Movie and associated reviews deleted successfully' });
+  } catch (error) {
+    res.status(500).json({ message: 'Server error', error: error.message });
+  }
+});
+
+module.exports = router;
